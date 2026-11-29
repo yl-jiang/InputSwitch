@@ -22,7 +22,7 @@ public final class SwitchCoordinator: ObservableObject {
         guard bundleID != lastActivatedBundleID else { return }
         lastActivatedBundleID = bundleID
 
-        guard !store.isPaused, let rule = store.rule(for: bundleID) else {
+        guard !store.isPaused, let rule = store.rule(for: bundleID), rule.isEnabled else {
             logger.notice("Ignored activation: \(bundleID, privacy: .public)")
             return
         }

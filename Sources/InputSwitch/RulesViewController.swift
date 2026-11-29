@@ -33,7 +33,7 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
     }
 
     override func loadView() {
-        view = NSView(frame: NSRect(x: 0, y: 0, width: 560, height: 380))
+        view = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 600))
         configureTable()
         configureLayout()
         bindState()
@@ -53,6 +53,9 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         let rule = store.rules[row]
         if tableColumn?.identifier.rawValue == "App" {
             return makeAppCell(for: rule)
+        }
+        if tableColumn?.identifier.rawValue == "Enabled" {
+            return makeEnabledCell(for: rule)
         }
         return makeInputSourceCell(for: rule)
     }
@@ -118,9 +121,28 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         cell.addSubview(popUp)
         NSLayoutConstraint.activate([
             popUp.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
-            popUp.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -8),
+            popUp.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -8),
             popUp.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            popUp.widthAnchor.constraint(equalToConstant: 200),
             popUp.heightAnchor.constraint(equalToConstant: 24)
+        ])
+        return cell
+    }
+
+    private func makeEnabledCell(for rule: Rule) -> NSTableCellView {
+        let cell = NSTableCellView()
+        let checkbox = NSButton(
+            checkboxWithTitle: "",
+            target: self,
+            action: #selector(toggleRuleEnabled(_:))
+        )
+        checkbox.state = rule.isEnabled ? .on : .off
+        checkbox.setAccessibilityLabel("\(rule.appName) 的生效状态")
+        checkbox.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(checkbox)
+        NSLayoutConstraint.activate([
+            checkbox.centerXAnchor.constraint(equalTo: cell.centerXAnchor),
+            checkbox.centerYAnchor.constraint(equalTo: cell.centerYAnchor)
         ])
         return cell
     }
@@ -135,8 +157,17 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         store.save(Rule(
             bundleID: rule.bundleID,
             appName: rule.appName,
-            inputSourceID: inputSourceID
+            inputSourceID: inputSourceID,
+            isEnabled: rule.isEnabled
         ))
+    }
+
+    @objc private func toggleRuleEnabled(_ sender: NSButton) {
+        let row = tableView.row(for: sender)
+        guard row >= 0 else { return }
+        var rule = store.rules[row]
+        rule.isEnabled = sender.state == .on
+        store.save(rule)
     }
 
     private func configureTable() {
@@ -150,6 +181,13 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         inputColumn.width = 190
         tableView.addTableColumn(inputColumn)
 
+        let enabledColumn = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("Enabled"))
+        enabledColumn.title = "生效状态"
+        enabledColumn.width = 90
+        tableView.addTableColumn(enabledColumn)
+
+        tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle
+        tableView.backgroundColor = .clear
         tableView.dataSource = self
         tableView.delegate = self
         tableView.usesAlternatingRowBackgroundColors = false
@@ -163,13 +201,29 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         pauseButton.target = self
         pauseButton.action = #selector(togglePause)
 
-        let top = NSStackView(views: [stateLabel, NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1)), pauseButton])
+        let title = NSTextField(labelWithString: "输入法规则")
+        title.font = .systemFont(ofSize: 22, weight: .bold)
+        stateLabel.font = .systemFont(ofSize: 13)
+        let top = NSStackView(views: [title, NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1)), stateLabel, pauseButton])
         top.orientation = .horizontal
+        top.alignment = .centerY
+        top.spacing = 12
 
         let scrollView = NSScrollView()
         scrollView.documentView = tableView
+        scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
         scrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 150).isActive = true
+
+        let tableCard = CardView()
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        tableCard.addSubview(scrollView)
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: tableCard.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: tableCard.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: tableCard.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: tableCard.bottomAnchor)
+        ])
 
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.lineBreakMode = .byTruncatingTail
@@ -177,6 +231,12 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         errorLabel.lineBreakMode = .byTruncatingTail
         emptyLabel.alignment = .center
         emptyLabel.textColor = .secondaryLabelColor
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        tableCard.addSubview(emptyLabel)
+        NSLayoutConstraint.activate([
+            emptyLabel.centerXAnchor.constraint(equalTo: tableCard.centerXAnchor),
+            emptyLabel.centerYAnchor.constraint(equalTo: tableCard.centerYAnchor)
+        ])
 
         let addButton = NSButton(title: "添加规则", target: self, action: #selector(addRule))
         let deleteButton = NSButton(title: "删除", target: self, action: #selector(deleteRule))
@@ -185,11 +245,11 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
         let bottom = NSStackView(views: [addButton, deleteButton, NSView(frame: NSRect(x: 0, y: 0, width: 1, height: 1)), launchCheckbox])
         bottom.orientation = .horizontal
 
-        let stack = NSStackView(views: [top, scrollView, emptyLabel, statusLabel, errorLabel, bottom])
+        let stack = NSStackView(views: [top, tableCard, statusLabel, errorLabel, bottom])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 12
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        stack.spacing = 18
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 24, right: 24)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
 
@@ -198,10 +258,10 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stack.topAnchor.constraint(equalTo: view.topAnchor),
             stack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            top.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -32),
-            scrollView.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -32),
-            statusLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
-            bottom.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -32)
+            top.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -48),
+            tableCard.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -48),
+            statusLabel.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48),
+            bottom.widthAnchor.constraint(equalTo: view.widthAnchor, constant: -48)
         ])
     }
 
@@ -215,7 +275,7 @@ final class RulesViewController: NSViewController, NSTableViewDataSource, NSTabl
 
         store.$isPaused.sink { [weak self] isPaused in
             self?.stateLabel.stringValue = isPaused ? "已暂停" : "自动切换中"
-            self?.stateLabel.textColor = isPaused ? .systemOrange : .labelColor
+            self?.stateLabel.textColor = isPaused ? .systemOrange : .secondaryLabelColor
             self?.pauseButton.title = isPaused ? "恢复" : "暂停"
         }.store(in: &cancellables)
 

@@ -152,7 +152,12 @@ final class RuleEditorViewController: NSViewController {
               let source = sourcePopUp.selectedItem?.representedObject as? InputSourceInfo else {
             return
         }
-        onSave(Rule(bundleID: app.id, appName: app.name, inputSourceID: source.id))
+        onSave(Rule(
+            bundleID: app.id,
+            appName: app.name,
+            inputSourceID: source.id,
+            isEnabled: existingRule?.isEnabled ?? true
+        ))
         dismiss(self)
     }
 

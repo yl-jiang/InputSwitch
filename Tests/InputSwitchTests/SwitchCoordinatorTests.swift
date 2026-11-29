@@ -71,6 +71,25 @@ struct SwitchCoordinatorTests {
         expectEqual(inputSources.selectCallCount, 0, "未配置 App 不应切换输入法")
     }
 
+    static func shouldNotReadInputSourcesForDisabledRule() {
+        let (suite, defaults) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = RuleStore(defaults: defaults)
+        store.save(Rule(
+            bundleID: "com.microsoft.VSCode",
+            appName: "Visual Studio Code",
+            inputSourceID: "ABC",
+            isEnabled: false
+        ))
+        let inputSources = FakeInputSourceService()
+        let coordinator = SwitchCoordinator(store: store, inputSources: inputSources)
+
+        coordinator.handleActivatedApp(bundleID: "com.microsoft.VSCode")
+
+        expectEqual(inputSources.availableCallCount, 0, "规则禁用时不应枚举输入法")
+        expectEqual(inputSources.selectCallCount, 0, "规则禁用时不应切换输入法")
+    }
+
     static func shouldSelectEvenWhenCachedInputSourceAppearsCorrect() {
         let (suite, defaults) = makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

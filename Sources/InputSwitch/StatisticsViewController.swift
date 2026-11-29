@@ -15,6 +15,7 @@ final class CardView: NSView {
         layer?.borderColor = NSColor.separatorColor.withAlphaComponent(0.35).cgColor
         layer?.borderWidth = 1
         layer?.cornerRadius = 14
+        layer?.masksToBounds = true
     }
 }
 

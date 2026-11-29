@@ -20,13 +20,16 @@ struct InputSwitchTests {
     static func main() {
         shouldIgnoreAppWithoutRule()
         shouldIgnoreWhenPaused()
+        shouldIgnoreWhenRuleDisabled()
         shouldReportUnavailableInputSource()
         shouldSelectConfiguredInputSource()
         RuleStoreTests.shouldReplaceRuleForSameApp()
         RuleStoreTests.shouldPersistRulesAndPausedState()
+        RuleStoreTests.shouldEnableLegacyRulesWithoutEnabledState()
         SwitchCoordinatorTests.shouldSwitchToConfiguredInputSource()
         SwitchCoordinatorTests.shouldNotRetryFailedSwitchForSameActivation()
         SwitchCoordinatorTests.shouldNotReadInputSourcesForUnconfiguredApp()
+        SwitchCoordinatorTests.shouldNotReadInputSourcesForDisabledRule()
         SwitchCoordinatorTests.shouldSelectEvenWhenCachedInputSourceAppearsCorrect()
         SwitchEventStoreTests.shouldPersistEventsAsJSONL()
         SwitchEventStoreTests.shouldClearFileAndMemory()
@@ -38,7 +41,7 @@ struct InputSwitchTests {
         StatisticsAggregatorTests.shouldRankAppsByCountThenName()
         StatisticsAggregatorTests.shouldReturnEmptyWhenLimitNotPositive()
         SwitchCoordinatorTests.shouldRecordAcceptedSwitch()
-        print("PASS: 20 tests")
+        print("PASS: 23 tests")
     }
 
     static func shouldIgnoreAppWithoutRule() {
@@ -47,6 +50,16 @@ struct InputSwitchTests {
 
     static func shouldIgnoreWhenPaused() {
         expectEqual(decide(isPaused: true), .ignore, "暂停时不应切换输入法")
+    }
+
+    static func shouldIgnoreWhenRuleDisabled() {
+        let rule = Rule(
+            bundleID: "com.microsoft.VSCode",
+            appName: "Visual Studio Code",
+            inputSourceID: abc,
+            isEnabled: false
+        )
+        expectEqual(decide(rule: rule), .ignore, "规则禁用时不应切换输入法")
     }
 
     static func shouldReportUnavailableInputSource() {
