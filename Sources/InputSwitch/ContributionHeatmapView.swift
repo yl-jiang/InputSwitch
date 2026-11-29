@@ -207,14 +207,25 @@ final class ContributionHeatmapView: NSView {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "MMM"
-        var previousMonth: DateComponents?
+        var months: [(components: DateComponents, date: Date, firstColumn: Int, lastColumn: Int)] = []
         for cell in layout.cells {
             let components = Calendar.current.dateComponents([.year, .month], from: cell.entry.date)
-            if components != previousMonth {
-                let x = layout.labelWidth + CGFloat(cell.column) * (layout.cellSize + layout.spacing)
-                drawText(formatter.string(from: cell.entry.date), at: NSPoint(x: x, y: 0), size: 9 * layout.scale)
+            if months.last?.components == components {
+                months[months.count - 1].lastColumn = cell.column
+            } else {
+                months.append((components, cell.entry.date, cell.column, cell.column))
             }
-            previousMonth = components
+        }
+
+        for month in months {
+            let text = formatter.string(from: month.date)
+            let size = 9 * layout.scale
+            let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: size)]
+            let width = (text as NSString).size(withAttributes: attributes).width
+            let firstX = layout.labelWidth + CGFloat(month.firstColumn) * (layout.cellSize + layout.spacing)
+            let lastX = layout.labelWidth + CGFloat(month.lastColumn) * (layout.cellSize + layout.spacing) + layout.cellSize
+            let x = (firstX + lastX - width) / 2
+            drawText(text, at: NSPoint(x: x, y: 0), size: size)
         }
     }
 
