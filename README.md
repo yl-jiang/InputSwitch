@@ -11,7 +11,7 @@ InputSwitch 是一个原生 macOS 小工具：为每个应用指定输入法，�
 ## 功能
 
 - 为每个应用指定输入法，例如让 VS Code 使用 ABC，让微信使用中文输入法。
-- 点击规则中的输入法即可重新选择，也可随时暂停自动切换。
+- 点击规则中的输入法即可重新选择；通过「生效状态」列逐条启停，也可随时暂停全部自动切换。
 - 通过最近一年及历年热力图、高频 App 和最近切换记录查看使用效果；鼠标停在格子上可查看当天详情。
 - 无第三方依赖，支持登录时启动；可从 Dock、应用切换器或菜单栏返回。
 
@@ -27,7 +27,7 @@ InputSwitch 是一个原生 macOS 小工具：为每个应用指定输入法，�
 
 ### 直接安装
 
-1. [下载 InputSwitch 0.1.6 DMG](https://github.com/yl-jiang/InputSwitch/releases/download/v0.1.6/InputSwitch-0.1.6-macOS.dmg)。
+1. [下载 InputSwitch 0.1.7 DMG](https://github.com/yl-jiang/InputSwitch/releases/download/v0.1.7/InputSwitch-0.1.7-macOS.dmg)。
 2. 打开下载的 DMG，将 InputSwitch 拖入 Applications。
 3. 从「应用程序」文件夹启动。
 
@@ -53,7 +53,7 @@ open dist/InputSwitch.app
 ## 使用
 
 1. 点击「添加规则」，选择应用和对应的输入法。已有规则可直接点击输入法列修改。
-2. 切换到已配置的应用，InputSwitch 会在需要时自动切换输入法。可通过窗口或菜单栏图标暂停。
+2. 切换到已配置的应用，InputSwitch 会在需要时自动切换输入法。可在「生效状态」列关闭单条规则，也可通过窗口或菜单栏图标暂停全部规则。
 3. 打开「统计」查看切换次数、最近一年及历年分布和最近记录；需要时勾选「登录时启动」。
 4. 关闭窗口不会退出应用。可从 Dock 或应用切换器重新打开，也可通过菜单栏图标退出。
 
